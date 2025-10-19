@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lords</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Cinzel+Decorative:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --theme-hue: 256; /* Base hue for the theme (HSL) */
+            --theme-primary: hsl(var(--theme-hue), 70%, 55%);
+            --theme-primary-hover: hsl(var(--theme-hue), 70%, 65%);
+            --theme-secondary: hsl(calc(var(--theme-hue) + 40), 80%, 60%);
+            --theme-glow: hsla(var(--theme-hue), 82%, 58%, 0.1);
+            --theme-glow-alt: hsla(calc(var(--theme-hue) - 219), 91%, 50%, 0.1);
+            
+            --rarity-common-color: #9ca3af; --rarity-uncommon-color: #22c55e; --rarity-rare-color: #6366f1; --rarity-epic-color: #a855f7; --rarity-legendary-color: #f59e0b; --rarity-mythical-color: #db2777; --rarity-divine-color: #ef4444; --rarity-ultimate-color: #94a3b8; --rarity-extreme-color: #8b5cf6; --rarity-quantum-color: #f97316; --rarity-unreal-color-1: #a5b4fc; --rarity-unreal-color-2: #f0abfc;
+        }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: #0c0a09; 
+            background-image: radial-gradient(circle at top left, var(--theme-glow), transparent 40%), radial-gradient(circle at bottom right, var(--theme-glow-alt), transparent 40%); 
+            overflow-x: hidden; 
+            color: #e5e7eb; 
+            transition: background-image 0.3s ease;
+        }
+        .title-font { font-family: 'Cinzel Decorative', cursive; }
+        
+        /* --- CARD STYLES --- */
+        .card { width: 180px; height: 260px; border-radius: 1rem; position: relative; perspective: 1000px; transition: transform 0.5s, box-shadow 0.3s; transform-style: preserve-3d; box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+        .card-inner { position: absolute; width: 100%; height: 100%; transition: transform 0.8s; transform-style: preserve-3d; }
+        .card.is-flipped .card-inner { transform: rotateY(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 1rem; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 1rem; overflow: hidden; }
+        .card-back { background: linear-gradient(135deg, #1e1b4b, #4c1d95); border: 2px solid #a5b4fc; box-shadow: 0 0 25px rgba(99, 102, 241, 0.7) inset; color: #fef08a; transition: all 0.3s ease; }
+        .card-back::before { content: 'L'; font-family: 'Cinzel Decorative', cursive; font-size: 5rem; text-shadow: 0 0 20px rgba(255, 220, 150, 0.8); animation: pulse-glow 3s infinite ease-in-out; }
+        .card-front { transform: rotateY(180deg); background-size: 200% 200%; }
+        .card-type { font-size: 5rem; text-shadow: 0 0 15px rgba(0, 0, 0, 0.5); z-index: 1; }
+        .dual-type { font-size: 3.5rem; letter-spacing: -0.1em; } /* Style for dual types */
+        .card-rarity { position: absolute; bottom: 1rem; font-size: 0.9rem; font-weight: bold; letter-spacing: 0.1em; text-transform: uppercase; z-index: 1; }
+        
+        /* --- RARITY STYLES --- */
+        .rarity-common { background-color: #4b5563; border: 4px solid var(--rarity-common-color); color: #d1d5db; } 
+        .rarity-uncommon { background-color: #166534; border: 4px solid var(--rarity-uncommon-color); color: #dcfce7; }
+        .rarity-rare { background: linear-gradient(145deg, #4f46e5, #7c3aed); border: 4px solid var(--rarity-rare-color); color: #e0e7ff; animation: animated-gradient 6s ease infinite; } 
+        .rarity-epic { background: linear-gradient(145deg, #9333ea, #db2777); border: 4px solid var(--rarity-epic-color); color: #f3e8ff; animation: animated-gradient 5s ease infinite; } 
+        .rarity-legendary { background: linear-gradient(145deg, #d97706, #f59e0b, #ef4444); border: 4px solid var(--rarity-legendary-color); color: #fefce8; animation: animated-gradient 4s ease infinite, legendary-glow 2s infinite alternate; } 
+        .rarity-mythical::before { content: ''; position: absolute; width: 200%; height: 200%; top: -50%; left: -50%; background: conic-gradient(from 180deg at 50% 50%, #f472b6, #e879f9, #c084fc, #f472b6); animation: spin 5s linear infinite; } 
+        .rarity-mythical .card-face-content { z-index: 1; position: relative; background: #831843; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: 0.75rem; display: flex; flex-direction: column; justify-content: center; align-items: center; } 
+        .rarity-mythical { background-color: #be185d; border: 4px solid var(--rarity-mythical-color); color: #fff; } 
+        .rarity-divine { background-color: #000; border: 4px solid var(--rarity-divine-color); color: #fef2f2; animation: divine-pulse 2s infinite; } 
+        .rarity-ultimate { background: linear-gradient(-45deg, #020617, #1e293b, #475569, #0f172a); background-size: 400% 400%; border: 4px solid var(--rarity-ultimate-color); color: #f8fafc; animation: ultimate-bg 10s ease infinite; } 
+        .rarity-extreme { background-color: #000; border: 4px solid var(--rarity-extreme-color); color: #ddd6fe; box-shadow: 0 0 30px var(--rarity-extreme-color), 0 0 50px var(--rarity-extreme-color) inset; } 
+        .rarity-quantum::before, .rarity-quantum::after { content: ''; position: absolute; left: -4px; top: -4px; background: linear-gradient(45deg, #fb923c, #f97316, #ea580c, #c2410c, #9a3412, #7c2d12, #c2410c, #ea580c, #f97316, #fb923c); background-size: 400%; width: calc(100% + 8px); height: calc(100% + 8px); z-index: -1; animation: quantum-border 4s linear infinite; border-radius: 1rem; } 
+        .rarity-quantum::after { filter: blur(20px); } 
+        .rarity-quantum { background: #fff; border: 4px solid #000; color: #000; } 
+        .rarity-unreal { background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" ><defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,255,255,0.1)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></radialGradient></defs><circle cx="50" cy="50" r="1" fill="url(%23g)"/><circle cx="10" cy="20" r="1" fill="url(%23g)"/><circle cx="90" cy="30" r="2" fill="url(%23g)"/><circle cx="30" cy="80" r="1" fill="url(%23g)"/><circle cx="70" cy="70" r="1" fill="url(%23g)"/></svg>'), linear-gradient(160deg, #0c0a09, #1e1b4b, #4c1d95, #020617); background-size: cover, cover; border: 4px solid transparent; border-image: linear-gradient(to bottom right, var(--rarity-unreal-color-1), var(--rarity-unreal-color-2), #fde047) 1; color: #f0f9ff; animation: unreal-stars 20s linear infinite; }
+        
+        /* --- UI ENHANCEMENTS --- */
+        .modal { transition: opacity 0.3s ease, visibility 0.3s ease; backdrop-filter: blur(8px); }
+        .main-header { background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(12px); transition: margin-bottom 0.3s ease; }
+        .header-content { transition: max-height 0.3s ease-out, opacity 0.3s ease-out, padding 0.3s ease-out; max-height: 500px; overflow: hidden; }
+        .main-header.is-collapsed .header-content { max-height: 0; opacity: 0; pointer-events: none; padding-top: 0; padding-bottom: 0; }
+        .main-header.is-collapsed #collapsed-currency-display { display: flex; }
+        #header-toggle-button { transition: transform 0.3s ease; }
+        .main-header.is-collapsed #header-toggle-button { transform: rotate(180deg); }
+        .shop-item { border: 1px solid transparent; background: linear-gradient(#1f2937, #111827) padding-box, linear-gradient(to right, var(--theme-primary), var(--theme-secondary)) border-box; transition: all 0.3s ease; }
+        .shop-item:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .btn { transition: all 0.2s ease; } .btn:hover { transform: scale(1.05); filter: brightness(1.1); } .btn:active { transform: scale(0.98); filter: brightness(0.9); }
+        .btn-themed { background-color: var(--theme-primary); }
+        .btn-themed:hover { background-color: var(--theme-primary-hover); }
+        .currency-display { text-shadow: 0 0 10px #f59e0b; }
+        #inventory-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 12px; }
+        .inventory-item { width: 100px; height: 100px; background-color: rgba(255, 255, 255, 0.05); border: 2px solid var(--rarity-color, #4b5563); border-radius: 0.75rem; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; position: relative; }
+        .inventory-item:hover { transform: scale(1.05); background-color: rgba(255, 255, 255, 0.1); box-shadow: 0 0 15px var(--rarity-color, #4b5563); }
+        .inventory-item .type { font-size: 2.5rem; }
+        .inventory-item .dual-type { font-size: 1.8rem; }
+        .inventory-item .count { position: absolute; bottom: 4px; right: 6px; font-size: 0.8rem; background: rgba(0,0,0,0.6); padding: 0 5px; border-radius: 5px; }
+        .inventory-item .favorite-star { position: absolute; top: 4px; left: 4px; font-size: 1.2rem; text-shadow: 0 0 5px #facc15; }
+        .table-style { width: 100%; border-collapse: collapse; } .table-style th, .table-style td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #374151; } .table-style th { background-color: rgba(255,255,255,0.05); }
+
+        /* --- FUSION STYLES --- */
+        .upgrade-slot { width: 100px; height: 100px; border: 2px dashed #4b5563; border-radius: 1rem; display: flex; justify-content: center; align-items: center; font-size: 2.5rem; color: #4b5563; cursor: pointer; transition: all 0.2s ease; }
+        .upgrade-slot:hover { background-color: rgba(255,255,255,0.05); }
+        .upgrade-slot.filled { border-style: solid; cursor: default; }
+        .upgrade-slot.filled:hover { background-color: transparent; }
+        #upgrade-card-selector-wrapper { transition: all 0.3s ease-in-out; }
+        #upgrade-card-selector-grid { scrollbar-width: thin; scrollbar-color: var(--theme-primary) #374151; }
+        #upgrade-card-selector-grid::-webkit-scrollbar { height: 8px; }
+        #upgrade-card-selector-grid::-webkit-scrollbar-track { background: #374151; border-radius: 4px; }
+        #upgrade-card-selector-grid::-webkit-scrollbar-thumb { background-color: var(--theme-primary); border-radius: 4px; }
+        .upgrade-selector-item { flex-shrink: 0; width: 90px; height: 90px; font-size: 0.9em; }
+        .upgrade-selector-item .type { font-size: 2rem; }
+        .upgrade-selector-item .dual-type { font-size: 1.6rem; }
+
+        /* --- SETTINGS STYLES --- */
+        .settings-section { background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 0.5rem; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: #374151; border-radius: 5px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: var(--theme-primary); cursor: pointer; margin-top: -6px; transition: background-color 0.3s ease; }
+        input[type=range]::-moz-range-track { width: 100%; height: 8px; cursor: pointer; background: #374151; border-radius: 5px; }
+        input[type=range]::-moz-range-thumb { height: 20px; width: 20px; border-radius: 50%; background: var(--theme-primary); cursor: pointer; transition: background-color 0.3s ease; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes animated-gradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes pulse-glow { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); text-shadow: 0 0 25px currentColor; } } .effect-beam { position: absolute; left: 50%; top: 50%; width: 8px; background: linear-gradient(to top, transparent, var(--beam-color)); animation: beam-anim 1s ease-out forwards; } @keyframes beam-anim { from { height: 0; opacity: 1; transform: translate(-50%, -50%) rotate(var(--angle)); } to { height: 400px; opacity: 0; transform: translate(-50%, -50%) rotate(var(--angle)); } } .effect-flash { position: absolute; inset: 0; background: var(--flash-color); animation: flash-anim 0.5s ease-out forwards; } @keyframes flash-anim { from { opacity: 0.7; } to { opacity: 0; } } .effect-particles::before { content: ''; position: absolute; inset: -100%; background-image: radial-gradient(var(--particle-color) 1px, transparent 1px); background-size: 10px 10px; animation: particle-anim 1.2s ease-out forwards; } @keyframes particle-anim { from { transform: scale(0); opacity: 1; } to { transform: scale(1.5); opacity: 0; } } @keyframes legendary-glow { from { box-shadow: 0 0 10px #fde047, 0 0 20px #f59e0b; } to { box-shadow: 0 0 20px #facc15, 0 0 30px #f59e0b; } } @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } } @keyframes divine-pulse { 0% { box-shadow: 0 0 5px #fca5a5; } 50% { box-shadow: 0 0 25px #ef4444, 0 0 15px #fca5a5 inset; } 100% { box-shadow: 0 0 5px #fca5a5; } } @keyframes ultimate-bg { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } } @keyframes quantum-border { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } } @keyframes unreal-stars { from { background-position: 0 0; } to { background-position: -1000px 500px; } }
+        @keyframes epic-shake-glow { 0% { transform: scale(1.2) translate(0, 0); box-shadow: 0 0 0px var(--glow-color); } 20% { transform: scale(1.22) translate(-2px, 1px); } 40% { transform: scale(1.21) translate(2px, -2px); } 60% { transform: scale(1.23) translate(-1px, 2px); box-shadow: 0 0 45px var(--glow-color); } 80% { transform: scale(1.22) translate(1px, -1px); } 100% { transform: scale(1.2) translate(0, 0); box-shadow: 0 0 25px var(--glow-color); } }
+        .pre-flip-animation { animation: epic-shake-glow 1.2s ease-in-out; }
+        @keyframes success-glow { 0% { box-shadow: 0 0 0px #fde047; } 50% { box-shadow: 0 0 45px #fde047, 0 0 15px #fde047 inset; } 100% { box-shadow: 0 0 0px #fde047; } }
+        .upgrade-success-anim { animation: success-glow 1.2s ease-in-out; }
+
+    </style>
+</head>
+<body class="pt-16">
+
+    <header id="main-header" class="main-header fixed top-0 z-30 w-full">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                 <div class="flex items-center gap-4">
+                    <h1 class="text-2xl sm:text-3xl font-bold title-font text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-400">Lords</h1>
+                    <div id="collapsed-currency-display" class="hidden currency-display items-center gap-2 rounded-full bg-black/50 px-3 py-1 text-lg font-bold text-amber-400">
+                       <span id="collapsed-currency-amount">0</span>
+                       <span style="font-family: 'Inter', sans-serif;">Đ</span>
+                    </div>
+                 </div>
+                 <button id="header-toggle-button" class="btn text-2xl p-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                 </button>
+            </div>
+            <div id="header-content" class="header-content pb-4">
+                <div class="flex flex-wrap justify-center sm:justify-between items-center gap-4">
+                    <div class="flex gap-2">
+                         <button id="inventory-button" class="btn bg-gray-700 hover:bg-gray-600 font-bold w-12 h-12 rounded-full flex items-center justify-center text-2xl" title="Inventory">🎒</button>
+                         <button id="upgrade-button" class="btn bg-purple-700 hover:bg-purple-600 font-bold w-12 h-12 rounded-full flex items-center justify-center text-2xl" title="Fusion">✨</button>
+                         <button id="handbook-button" class="btn btn-themed font-bold w-12 h-12 rounded-full flex items-center justify-center text-2xl" title="Handbook">📖</button>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div id="currency-display" class="currency-display text-2xl font-bold text-amber-400 flex items-center gap-2 bg-black/50 px-4 py-1 rounded-full">
+                            <span id="currency-amount">0</span>
+                            <span style="font-family: 'Inter', sans-serif;">Đ</span>
+                        </div>
+                         <button id="settings-button" class="btn bg-gray-700 hover:bg-gray-600 font-bold w-10 h-10 rounded-full flex items-center justify-center text-xl" title="Settings">⚙️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="w-full max-w-7xl flex-grow flex flex-col items-center px-4 mt-8">
+        <div class="w-full mb-6">
+            <h2 class="text-3xl title-font mb-4 text-center text-shadow">Pack Shop</h2>
+            <div id="pack-shop" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+    </main>
+
+    <!-- Pack Opening Modal -->
+    <div id="pack-opening-modal" class="modal fixed inset-0 bg-black/90 flex flex-col justify-center items-center p-4 invisible opacity-0 z-40">
+        <div id="pack-card-reveal-slot" class="w-[220px] h-[320px] relative flex items-center justify-center mb-4">
+            <div id="pack-special-effects-overlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        </div>
+        <div id="pack-opened-cards-display" class="w-full max-w-2xl flex justify-center gap-2 min-h-[70px] mb-4"></div>
+        <div class="flex gap-4">
+             <button id="skip-animation-button" class="btn bg-yellow-600 hover:bg-yellow-700 font-bold py-2 px-6 rounded-full">Skip</button>
+             <button id="close-opening-button" class="btn bg-red-600 hover:bg-red-700 font-bold py-2 px-6 rounded-full hidden">Close</button>
+        </div>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div id="inventory-modal" class="modal fixed inset-0 bg-black/80 flex justify-center items-center p-4 invisible opacity-0 z-60">
+        <div class="w-full max-w-5xl h-[90vh] bg-gray-900/95 rounded-2xl shadow-2xl flex flex-col p-6">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-4">
+                <h2 id="inventory-title" class="text-3xl font-bold title-font">Inventory</h2>
+                <div class="flex items-center gap-2">
+                    <button id="sell-all-button" class="btn bg-red-800 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Sell All</button>
+                    <button class="modal-close-button bg-red-600 hover:bg-red-700 text-white font-bold w-10 h-10 rounded-full flex items-center justify-center text-xl">&times;</button>
+                </div>
+            </div>
+            <div id="inventory-grid" class="flex-grow overflow-y-auto p-2"></div>
+        </div>
+    </div>
+    
+    <!-- Card Detail Modal -->
+    <div id="card-detail-modal" class="modal fixed inset-0 bg-black/80 flex justify-center items-center p-4 invisible opacity-0 z-70">
+        <div id="card-detail-content" class="w-full max-w-md bg-gray-900/95 rounded-2xl shadow-2xl flex flex-col items-center p-6 gap-4 relative">
+            <!-- Content is generated dynamically -->
+        </div>
+    </div>
+    
+    <!-- Fusion Modal -->
+    <div id="upgrade-modal" class="modal fixed inset-0 bg-black/80 flex flex-col justify-center items-center p-4 invisible opacity-0 z-50">
+        <div class="w-full max-w-lg bg-gray-900/95 rounded-2xl shadow-2xl flex flex-col p-6 gap-4 overflow-hidden">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-4">
+                <h2 class="text-3xl font-bold title-font">Fusion</h2>
+                <button class="modal-close-button bg-red-600 hover:bg-red-700 text-white font-bold w-10 h-10 rounded-full flex items-center justify-center text-xl">&times;</button>
+            </div>
+            
+            <div id="upgrade-main-view">
+                <div class="flex flex-col items-center gap-4">
+                    <p class="text-gray-400 text-center">Tap a slot to select a card.</p>
+                    <div class="flex gap-4">
+                        <div id="upgrade-slot-1" class="upgrade-slot" data-slot="1">+</div>
+                        <div id="upgrade-slot-2" class="upgrade-slot" data-slot="2">+</div>
+                    </div>
+                    <div class="text-2xl font-bold">⇩</div>
+                    <div id="upgrade-result-preview" class="w-[180px] h-[260px] flex items-center justify-center text-gray-500 bg-black/20 rounded-lg">
+                        <p>Result</p>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2 mt-4">
+                    <div id="upgrade-cost-display" class="text-lg h-6 text-center transition-colors duration-300"></div>
+                    <button id="fuse-button" class="btn w-full font-bold py-3 px-4 rounded-full transition-all duration-300" disabled>Fuse</button>
+                    <button id="reset-upgrade-button" class="btn bg-gray-600 w-full font-bold py-2 px-4 rounded-full mt-1">Reset</button>
+                </div>
+            </div>
+
+            <div id="upgrade-card-selector-wrapper" class="absolute bottom-0 left-0 w-full bg-gray-800/95 backdrop-blur-sm p-4 rounded-t-2xl border-t border-gray-700 translate-y-full hidden">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 id="upgrade-selector-title" class="text-xl font-bold">Select a Card</h3>
+                    <button id="close-upgrade-selector" class="bg-red-600 hover:bg-red-700 text-white font-bold w-8 h-8 rounded-full flex items-center justify-center text-lg">&times;</button>
+                </div>
+                <div id="upgrade-card-selector-grid" class="flex gap-2 overflow-x-auto pb-2">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Handbook Modal -->
+    <div id="handbook-modal" class="modal fixed inset-0 bg-black/80 flex justify-center items-center p-4 invisible opacity-0 z-50">
+        <div class="w-full max-w-6xl h-[90vh] bg-gray-900/95 rounded-2xl shadow-2xl flex flex-col p-6">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-4">
+                <h2 class="text-3xl font-bold title-font">Handbook</h2>
+                <button class="modal-close-button bg-red-600 hover:bg-red-700 text-white font-bold w-10 h-10 rounded-full flex items-center justify-center text-xl">&times;</button>
+            </div>
+            <div class="flex-grow overflow-y-auto grid grid-cols-1 lg:grid-cols-3 gap-8 p-2">
+                <div> <h3 class="text-2xl title-font mb-2">Card Rarities</h3> <div id="rarity-table-container"></div> </div>
+                <div> <h3 class="text-2xl title-font mb-2">Card Types</h3> <div id="type-table-container"></div> </div>
+                <div> <h3 class="text-2xl title-font mb-2">Drop Chances</h3> <div id="chance-table-container"></div> </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal fixed inset-0 bg-black/80 flex justify-center items-center p-4 invisible opacity-0 z-50">
+        <div class="w-full max-w-lg bg-gray-900/95 rounded-2xl shadow-2xl flex flex-col p-6 gap-6">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-4">
+                <h2 class="text-3xl font-bold title-font">Settings</h2>
+                <button class="modal-close-button bg-red-600 hover:bg-red-700 text-white font-bold w-10 h-10 rounded-full flex items-center justify-center text-xl">&times;</button>
+            </div>
+            <div class="settings-section">
+                <h3 class="text-xl title-font mb-4">Appearance</h3>
+                <div>
+                    <label for="theme-hue-slider" class="block mb-2">Site Theme Hue</label>
+                    <input type="range" id="theme-hue-slider" min="0" max="360" value="256">
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3 class="text-xl title-font mb-4">Data</h3>
+                <button id="reset-progress-button" class="btn w-full bg-red-800 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Reset Progress</button>
+                <p class="text-xs text-gray-400 mt-2">Warning! This will permanently delete all your currency and cards. This action cannot be undone.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal fixed inset-0 bg-black/80 flex justify-center items-center p-4 invisible opacity-0 z-80">
+        <div class="w-full max-w-sm bg-gray-900/95 rounded-2xl shadow-2xl p-6 text-center">
+            <h3 id="confirm-title" class="text-2xl font-bold title-font mb-4">Are you sure?</h3>
+            <p id="confirm-text" class="mb-6">This action is irreversible.</p>
+            <div class="flex justify-center gap-4">
+                <button id="confirm-yes" class="btn bg-green-600 hover:bg-green-700 font-bold py-2 px-8 rounded-full">Yes</button>
+                <button id="confirm-no" class="btn bg-red-600 hover:bg-red-700 font-bold py-2 px-8 rounded-full">No</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- CONFIG ---
+        const CROWN_CHANCE = 0.1;
+        const OTHER_TYPE_BASE_COUNT = 15;
+        const OTHER_TYPE_CHANCE = (100 - CROWN_CHANCE) / OTHER_TYPE_BASE_COUNT;
+        const CARD_TYPES = [ 
+            { symbol: '👑', name: 'Crown', multiplier: 15.0, chance: CROWN_CHANCE },
+            { symbol: '👁️', name: 'Eye', multiplier: 10.0, chance: OTHER_TYPE_CHANCE }, { symbol: '💀', name: 'Skull', multiplier: 9.0, chance: OTHER_TYPE_CHANCE }, { symbol: '🪐', name: 'Cosmos', multiplier: 6.0, chance: OTHER_TYPE_CHANCE }, { symbol: '🔮', name: 'Magic', multiplier: 5.5, chance: OTHER_TYPE_CHANCE }, { symbol: '🔥', name: 'Fire', multiplier: 5.0, chance: OTHER_TYPE_CHANCE }, { symbol: '🕳️', name: 'Abyss', multiplier: 4.8, chance: OTHER_TYPE_CHANCE }, { symbol: '♥️', name: 'Life', multiplier: 3.0, chance: OTHER_TYPE_CHANCE }, { symbol: '🩸', name: 'Blood', multiplier: 2.8, chance: OTHER_TYPE_CHANCE }, { symbol: '✨', name: 'Light', multiplier: 2.5, chance: OTHER_TYPE_CHANCE }, { symbol: '🏵️', name: 'Flora', multiplier: 1.8, chance: OTHER_TYPE_CHANCE }, { symbol: '❄️', name: 'Ice', multiplier: 1.6, chance: OTHER_TYPE_CHANCE }, { symbol: '🌳', name: 'Tree', multiplier: 1.4, chance: OTHER_TYPE_CHANCE }, { symbol: '🪵', name: 'Wood', multiplier: 1.2, chance: OTHER_TYPE_CHANCE }, { symbol: '🪨', name: 'Stone', multiplier: 1.1, chance: OTHER_TYPE_CHANCE }, { symbol: '🍃', name: 'Leaf', multiplier: 1.0, chance: OTHER_TYPE_CHANCE }, 
+        ];
+        const RARITIES = [ 
+            { id: 10, name: 'UNREAL', chance: 0.05, class: 'rarity-unreal', sellValue: 75000, color: '#a5b4fc' }, 
+            { id: 9, name: 'QUANTUM', chance: 0.1, class: 'rarity-quantum', sellValue: 30000, color: '#f97316' }, 
+            { id: 8, name: 'EXTREME', chance: 0.2, class: 'rarity-extreme', sellValue: 15000, color: '#8b5cf6' }, 
+            { id: 7, name: 'ULTIMATE', chance: 0.5, class: 'rarity-ultimate', sellValue: 8000, color: '#94a3b8' }, 
+            { id: 6, name: 'DIVINE', chance: 1, class: 'rarity-divine', sellValue: 4000, color: '#ef4444' }, 
+            { id: 5, name: 'MYTHICAL', chance: 2, class: 'rarity-mythical', sellValue: 1500, color: '#db2777' }, 
+            { id: 4, name: 'LEGENDARY', chance: 5, class: 'rarity-legendary', sellValue: 500, color: '#f59e0b' }, 
+            { id: 3, name: 'EPIC', chance: 15, class: 'rarity-epic', sellValue: 150, color: '#a855f7' }, 
+            { id: 2, name: 'RARE', chance: 30, class: 'rarity-rare', sellValue: 50, color: '#6366f1' }, 
+            { id: 1, name: 'UNCOMMON', chance: 60, class: 'rarity-uncommon', sellValue: 15, color: '#22c55e' }, 
+            { id: 0, name: 'COMMON', chance: 100, class: 'rarity-common', sellValue: 5, color: '#9ca3af' }, 
+        ];
+        const PACKS = [ { id: 'standard', name: 'Standard Pack', cost: 100, description: 'A chance for any card.', getRarity: () => getRandomRarity(RARITIES), color: null }, { id: 'uncommon', name: 'Uncommon+ Pack', cost: 500, description: 'Guaranteed Uncommon or better.', getRarity: () => getRandomRarity(RARITIES.filter(r => r.id >= 1)), color: 'var(--rarity-uncommon-color)' }, { id: 'rare', name: 'Rare+ Pack', cost: 2500, description: 'Guaranteed Rare or better.', getRarity: () => getRandomRarity(RARITIES.filter(r => r.id >= 2)), color: 'var(--rarity-rare-color)' }, { id: 'epic', name: 'Epic+ Pack', cost: 12500, description: 'Increased chance for Legendary.', getRarity: () => getRandomRarity(RARITIES.filter(r => r.id >= 3)), color: 'var(--rarity-epic-color)' }, ];
+        const SAVE_KEY = 'cardCollectorSaveData_v6_EN';
+        const SAVE_KEY_THEME = 'cardCollectorThemeHue_v1';
+        const SAVE_KEY_HEADER = 'cardCollectorHeaderState_v1';
+
+        // --- DOM ELEMENTS ---
+        const mainHeader = document.getElementById('main-header');
+        const headerToggleButton = document.getElementById('header-toggle-button');
+        const currencyAmountEl = document.getElementById('currency-amount');
+        const collapsedCurrencyAmountEl = document.getElementById('collapsed-currency-amount');
+        const packShopEl = document.getElementById('pack-shop');
+        const modals = document.querySelectorAll('.modal');
+        const allCloseButtons = document.querySelectorAll('.modal-close-button');
+        const inventoryModal = document.getElementById('inventory-modal');
+        const inventoryTitle = document.getElementById('inventory-title');
+        const inventoryButton = document.getElementById('inventory-button');
+        const handbookButton = document.getElementById('handbook-button');
+        const settingsButton = document.getElementById('settings-button');
+        const upgradeButton = document.getElementById('upgrade-button');
+        const packOpeningModal = document.getElementById('pack-opening-modal');
+        const packCardRevealSlot = document.getElementById('pack-card-reveal-slot');
+        const packEffectsOverlay = document.getElementById('pack-special-effects-overlay');
+        const packOpenedCardsDisplay = document.getElementById('pack-opened-cards-display');
+        const skipAnimationButton = document.getElementById('skip-animation-button');
+        const closeOpeningButton = document.getElementById('close-opening-button');
+        const inventoryGrid = document.getElementById('inventory-grid');
+        const sellAllButton = document.getElementById('sell-all-button');
+        const cardDetailModal = document.getElementById('card-detail-modal');
+        const cardDetailContent = document.getElementById('card-detail-content');
+        const rarityTableContainer = document.getElementById('rarity-table-container');
+        const typeTableContainer = document.getElementById('type-table-container');
+        const chanceTableContainer = document.getElementById('chance-table-container');
+        const resetProgressButton = document.getElementById('reset-progress-button');
+        const themeHueSlider = document.getElementById('theme-hue-slider');
+        const upgradeModal = document.getElementById('upgrade-modal');
+        const upgradeSlot1 = document.getElementById('upgrade-slot-1');
+        const upgradeSlot2 = document.getElementById('upgrade-slot-2');
+        const upgradeResultPreview = document.getElementById('upgrade-result-preview');
+        const upgradeCostDisplay = document.getElementById('upgrade-cost-display');
+        const fuseButton = document.getElementById('fuse-button');
+        const resetUpgradeButton = document.getElementById('reset-upgrade-button');
+        const upgradeSelectorWrapper = document.getElementById('upgrade-card-selector-wrapper');
+        const upgradeSelectorGrid = document.getElementById('upgrade-card-selector-grid');
+        const upgradeSelectorTitle = document.getElementById('upgrade-selector-title');
+        const closeUpgradeSelectorBtn = document.getElementById('close-upgrade-selector');
+        const confirmModal = document.getElementById('confirm-modal');
+
+
+        // --- GAME STATE ---
+        let inventory = {};
+        let currency = 500;
+        let isOpeningPack = false;
+        let skipAnimation = false;
+        let upgradeSelection = { slot1: null, slot2: null };
+        let activeUpgradeSelectionSlot = null; 
+
+
+        // --- CORE LOGIC ---
+        const delay = ms => new Promise(res => setTimeout(res, ms));
+        function saveGame() { try { const gameState = { inventory, currency }; localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); } catch (error) { console.error("Failed to save game:", error); } }
+        function loadGame() { try { const savedData = localStorage.getItem(SAVE_KEY); if (savedData) { const gameState = JSON.parse(savedData); inventory = gameState.inventory || {}; currency = gameState.currency || 500; } } catch (error) { console.error("Failed to load game:", error); inventory = {}; currency = 500; } updateCurrencyDisplay(); }
+        function updateCurrencyDisplay() { 
+            const formattedValue = formatCurrency(currency);
+            currencyAmountEl.textContent = formattedValue;
+            collapsedCurrencyAmountEl.textContent = formattedValue;
+        }
+        function addCurrency(amount) { currency += Math.round(amount); updateCurrencyDisplay(); saveGame(); }
+        function spendCurrency(amount) { currency -= amount; updateCurrencyDisplay(); saveGame(); }
+        
+        function formatCurrency(num) {
+            if (num < 1e3) return num.toString();
+            const suffixes = ["", "k", "M", "B", "T", "Qa", "Qi", "Sx"];
+            const i = Math.floor(Math.log10(num) / 3);
+            const value = (num / Math.pow(1000, i)).toFixed(2);
+            return value + suffixes[i];
+        }
+        
+        function getCardSellValue(card) {
+             const multiplier = card.isFused ? card.type.multiplier : CARD_TYPES.find(t => t.symbol === card.type.symbol).multiplier;
+             return Math.round(card.rarity.sellValue * multiplier);
+        }
+
+        function addCardToInventory(card) { 
+            if (inventory[card.id]) { inventory[card.id].count++; } else { inventory[card.id] = { ...card, count: 1, favorite: false }; } 
+            saveGame(); 
+        }
+
+        function sellCard(cardId) { 
+            if(inventory[cardId] && inventory[cardId].count > 0) { 
+                const card = inventory[cardId]; 
+                addCurrency(getCardSellValue(card)); 
+                card.count--; 
+                if(card.count === 0) { 
+                    delete inventory[cardId]; 
+                    closeModal(cardDetailModal); 
+                } else { 
+                    updateCardDetailModal(cardId); 
+                } 
+                updateInventoryDisplay(); 
+                saveGame(); 
+            } 
+        }
+
+        function getRandomRarity(rarityTable) { const totalChance = rarityTable.reduce((sum, r) => sum + r.chance, 0); let randomPoint = Math.random() * totalChance; for (const rarity of rarityTable) { if (randomPoint < rarity.chance) return rarity; randomPoint -= rarity.chance; } return rarityTable[rarityTable.length - 1]; }
+        function getRandomType() { const totalChance = 100; let randomPoint = Math.random() * totalChance; for (const type of CARD_TYPES) { if (randomPoint < type.chance) return type; randomPoint -= type.chance; } return CARD_TYPES[CARD_TYPES.length - 1]; }
+
+        async function skippableDelay(duration) {
+            const step = 50;
+            for (let i = 0; i < duration; i += step) {
+                if (skipAnimation) return;
+                await delay(Math.min(step, duration - i));
+            }
+        }
+
+        async function openPack(packId) {
+            if (isOpeningPack) return;
+            const pack = PACKS.find(p => p.id === packId);
+            if (currency < pack.cost) { showConfirmation("Not enough funds", `You don't have enough to buy this pack.`, () => {}, true); return; }
+            
+            isOpeningPack = true;
+            skipAnimation = false;
+            spendCurrency(pack.cost);
+            
+            packOpenedCardsDisplay.innerHTML = '';
+            packCardRevealSlot.innerHTML = `<p class="text-gray-500">Getting ready...</p>`;
+            skipAnimationButton.classList.remove('hidden');
+            closeOpeningButton.classList.add('hidden');
+            openModal(packOpeningModal);
+            
+            const cardsToOpen = Array(5).fill(0).map(() => { const rarity = pack.getRarity(); const type = getRandomType(); return { type, rarity, id: `${rarity.name}-${type.symbol}` }; });
+
+            for (let i = 0; i < cardsToOpen.length; i++) {
+                const card = cardsToOpen[i];
+                if (skipAnimation) { addCardToInventory(card); displayOpenedCardIcon(card); continue; }
+                
+                packCardRevealSlot.innerHTML = '';
+                const cardElement = createCardElement(card, false, pack.color);
+                cardElement.style.transform = 'scale(1.2)';
+                packCardRevealSlot.appendChild(cardElement);
+
+                if (card.rarity.id >= 6) {
+                    cardElement.style.setProperty('--glow-color', card.rarity.color + 'BF');
+                    cardElement.classList.add('pre-flip-animation');
+                    await skippableDelay(1200);
+                    cardElement.classList.remove('pre-flip-animation');
+                } else {
+                    await skippableDelay(500);
+                }
+                
+                if (skipAnimation) { addCardToInventory(card); displayOpenedCardIcon(card); continue; }
+                
+                triggerSpecialEffect(card.rarity);
+                await skippableDelay(300);
+
+                if (skipAnimation) { addCardToInventory(card); displayOpenedCardIcon(card); continue; }
+
+                cardElement.classList.add('is-flipped');
+                addCardToInventory(card);
+                await skippableDelay(1500);
+                
+                displayOpenedCardIcon(card);
+            }
+            
+            packCardRevealSlot.innerHTML = `<p class="text-gray-500 text-2xl title-font">Pack Opened!</p>`;
+            skipAnimationButton.classList.add('hidden');
+            closeOpeningButton.classList.remove('hidden');
+            isOpeningPack = false;
+        }
+        
+        function finishOpening() { closeModal(packOpeningModal); isOpeningPack = false; skipAnimation = false; }
+
+        // --- UI & DISPLAY ---
+        function displayOpenedCardIcon(card) { const openedIcon = document.createElement('div'); openedIcon.className = 'inventory-item'; openedIcon.style.cssText = `width: 60px; height: 60px; border-color: ${card.rarity.color}; cursor: default;`; const typeClass = card.isFused ? 'dual-type' : ''; openedIcon.innerHTML = `<div class="type ${typeClass}" style="font-size: 1.5rem;">${card.type.symbol}</div>`; packOpenedCardsDisplay.appendChild(openedIcon); }
+        function triggerSpecialEffect(rarity) { packEffectsOverlay.innerHTML = ''; if (rarity.id >= 2) { const flash = document.createElement('div'); flash.className = 'effect-flash'; flash.style.setProperty('--flash-color', rarity.color); packEffectsOverlay.appendChild(flash); } if (rarity.id >= 4) { for (let i = 0; i < 8; i++) { const beam = document.createElement('div'); beam.className = 'effect-beam'; beam.style.setProperty('--beam-color', rarity.color); beam.style.setProperty('--angle', `${i * 45}deg`); packEffectsOverlay.appendChild(beam); } } if (rarity.id >= 7) { const particles = document.createElement('div'); particles.className = 'effect-particles'; particles.style.setProperty('--particle-color', rarity.color); packEffectsOverlay.appendChild(particles); } }
+        
+        function createCardElement(card, isFlipped = false, backColor = null) {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = `card ${isFlipped ? 'is-flipped' : ''}`;
+            const cardInner = document.createElement('div');
+            cardInner.className = 'card-inner';
+            const cardBack = document.createElement('div');
+            cardBack.className = 'card-face card-back';
+            if (backColor) {
+                cardBack.style.borderColor = backColor;
+                cardBack.style.background = 'linear-gradient(135deg, #111, #2d2d2d)';
+                cardBack.style.boxShadow = `0 0 25px ${backColor} inset`;
+            }
+            const cardFront = document.createElement('div');
+            cardFront.className = `card-face card-front ${card.rarity.class}`;
+            const typeClass = card.isFused ? 'dual-type' : '';
+            const content = `<div class="card-type ${typeClass}">${card.type.symbol}</div><div class="card-rarity title-font">${card.rarity.name}</div>`;
+
+            if (card.rarity.name === 'MYTHICAL') {
+                cardFront.innerHTML = `<div class="card-face-content">${content}</div>`;
+            } else {
+                cardFront.innerHTML = content;
+            }
+            cardInner.append(cardBack, cardFront);
+            cardDiv.appendChild(cardInner);
+            return cardDiv;
+        }
+
+        function populateShop() { packShopEl.innerHTML = PACKS.map(pack => ` <div class="shop-item p-4 rounded-lg flex flex-col items-center text-center"> <h3 class="text-xl title-font mb-2">${pack.name}</h3> <p class="text-gray-400 text-sm mb-4 h-10">${pack.description}</p> <button data-pack-id="${pack.id}" class="btn btn-themed pack-button w-full font-bold py-2 px-4 rounded-full"> ${formatCurrency(pack.cost)} <span style="font-family: 'Inter', sans-serif;">Đ</span> </button> </div> `).join(''); }
+        
+        function updateInventoryDisplay() { 
+            inventoryGrid.innerHTML = ''; 
+            const sortedCards = Object.values(inventory).sort((a,b) => (b.favorite - a.favorite) || (b.rarity.id - a.rarity.id) || (getCardSellValue(b) - getCardSellValue(a))); 
+            
+            if (sortedCards.length === 0) { 
+                inventoryGrid.innerHTML = `<p class="col-span-full text-center text-gray-500 text-xl mt-10">Inventory is empty.</p>`; return; 
+            } 
+            sortedCards.forEach(card => { 
+                const item = document.createElement('div'); 
+                item.className = 'inventory-item'; 
+                item.style.setProperty('--rarity-color', card.rarity.color); 
+                item.dataset.cardId = card.id;
+                const typeClass = card.isFused ? 'dual-type' : '';
+                const favoriteStar = card.favorite ? `<div class="favorite-star">⭐</div>` : '';
+                item.innerHTML = `${favoriteStar}<div class="type ${typeClass}">${card.type.symbol}</div><div class="count">x${card.count}</div>`; 
+                inventoryGrid.appendChild(item); 
+            }); 
+        }
+        
+        function populateHandbook() {
+            let rarityHtml = '<table class="table-style"><thead><tr><th>Rarity</th><th>Value</th></tr></thead><tbody>';
+            [...RARITIES].reverse().forEach(r => { rarityHtml += `<tr><td style="color: ${r.color}; text-shadow: 0 0 5px ${r.color};" class="font-bold">${r.name}</td><td>${formatCurrency(r.sellValue)} <span style="font-family: 'Inter', sans-serif;">Đ</span></td></tr>`; });
+            rarityHtml += '</tbody></table>'; rarityTableContainer.innerHTML = rarityHtml;
+            
+            let typeHtml = '<table class="table-style"><thead><tr><th>Type</th><th>Multiplier</th></tr></thead><tbody>';
+            [...CARD_TYPES].sort((a,b) => b.multiplier - a.multiplier).forEach(t => { typeHtml += `<tr><td class="text-2xl">${t.symbol} ${t.name}</td><td>x${t.multiplier.toFixed(1)}</td></tr>`; });
+            typeHtml += '</tbody></table>'; typeTableContainer.innerHTML = typeHtml;
+            
+            const totalRarityWeight = RARITIES.reduce((sum, r) => sum + r.chance, 0);
+            let rarityChanceHtml = '<h4 class="text-xl title-font mb-2">Rarities (Standard Pack)</h4><table class="table-style"><thead><tr><th>Rarity</th><th>Chance</th></tr></thead><tbody>';
+            [...RARITIES].reverse().forEach(r => { const chance = (r.chance / totalRarityWeight) * 100; rarityChanceHtml += `<tr><td style="color: ${r.color};" class="font-bold">${r.name}</td><td>${chance.toFixed(3)}%</td></tr>`; });
+            rarityChanceHtml += '</tbody></table>';
+            
+            let typeChanceHtml = '<h4 class="text-xl title-font mt-6 mb-2">Types</h4><table class="table-style"><thead><tr><th>Type</th><th>Chance</th></tr></thead><tbody>';
+            [...CARD_TYPES].sort((a,b) => b.chance - a.chance).forEach(t => { typeChanceHtml += `<tr><td class="text-base">${t.symbol} ${t.name}</td><td>${t.chance.toFixed(2)}%</td></tr>`; });
+            typeChanceHtml += '</tbody></table>';
+            chanceTableContainer.innerHTML = rarityChanceHtml + typeChanceHtml;
+        }
+
+        // --- MODAL & CONFIRM LOGIC ---
+        function openModal(modal) { modal.classList.remove('invisible', 'opacity-0'); }
+        function closeModal(modal) { 
+            modal.classList.add('invisible', 'opacity-0'); 
+            if (modal.id === 'upgrade-modal') {
+                hideUpgradeSelector();
+            }
+        }
+        
+        function showConfirmation(title, text, onConfirm, isAlert = false) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-text').textContent = text;
+            const confirmYes = document.getElementById('confirm-yes');
+            const confirmNo = document.getElementById('confirm-no');
+            
+            confirmNo.style.display = isAlert ? 'none' : 'inline-flex';
+            confirmYes.textContent = isAlert ? 'Got it' : 'Yes';
+
+            const newYes = confirmYes.cloneNode(true);
+            confirmYes.parentNode.replaceChild(newYes, confirmYes);
+
+            newYes.addEventListener('click', () => {
+                onConfirm();
+                closeModal(confirmModal);
+            });
+            openModal(confirmModal);
+        }
+
+        function openCardDetailModal(cardId) { const card = inventory[cardId]; if (!card) return; updateCardDetailModal(cardId); openModal(cardDetailModal); }
+        
+        function updateCardDetailModal(cardId) { 
+            const card = inventory[cardId]; if (!card) return; 
+            cardDetailContent.innerHTML = ''; 
+            const cardElement = createCardElement(card, true); 
+            const sellValue = getCardSellValue(card); 
+            const infoDiv = document.createElement('div'); 
+            infoDiv.className = 'text-center'; 
+            infoDiv.innerHTML = `<p class="text-lg">Owned: <span class="font-bold">${card.count}</span></p><p class="text-amber-400">Sell Value: <span class="font-bold">${formatCurrency(sellValue)} <span style="font-family: 'Inter', sans-serif;">Đ</span></span></p>`; 
+            
+            const favButton = document.createElement('button');
+            favButton.className = 'btn w-full font-bold py-2 px-4 rounded-full mt-4';
+            favButton.textContent = card.favorite ? '★ Unfavorite' : '☆ Favorite';
+            favButton.style.backgroundColor = card.favorite ? '#c2410c' : '#a16207';
+            favButton.onclick = () => {
+                card.favorite = !card.favorite;
+                saveGame();
+                updateCardDetailModal(cardId);
+                updateInventoryDisplay();
+            };
+
+            const sellButton = document.createElement('button'); 
+            sellButton.className = 'btn w-full bg-green-600 hover:bg-green-700 font-bold py-2 px-4 rounded-full mt-2'; 
+            sellButton.textContent = 'Sell 1'; 
+            sellButton.onclick = () => sellCard(card.id); 
+            
+            const closeButton = document.createElement('button'); 
+            closeButton.className = 'modal-close-button absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white font-bold w-8 h-8 rounded-full flex items-center justify-center text-xl'; 
+            closeButton.innerHTML = '&times;'; 
+            cardDetailContent.append(closeButton, cardElement, infoDiv, favButton, sellButton); 
+        }
+        
+        // --- FUSION LOGIC ---
+        function resetUpgradeState() {
+            upgradeSelection = { slot1: null, slot2: null };
+            [upgradeSlot1, upgradeSlot2].forEach(slot => {
+                slot.innerHTML = '+';
+                slot.classList.remove('filled');
+                slot.style.borderColor = '#4b5563';
+            });
+            upgradeResultPreview.innerHTML = '<p>Result</p>';
+            
+            upgradeCostDisplay.innerHTML = '';
+            upgradeCostDisplay.classList.remove('text-red-500', 'font-bold');
+            fuseButton.disabled = true;
+            fuseButton.classList.remove('bg-red-800', 'cursor-not-allowed', 'hover:bg-red-700');
+            fuseButton.classList.add('btn-themed');
+            fuseButton.textContent = 'Fuse';
+            
+            hideUpgradeSelector();
+        }
+        
+        function showUpgradeSelector() {
+            upgradeSelectorWrapper.classList.remove('hidden');
+            upgradeSelectorWrapper.classList.remove('translate-y-full');
+        }
+
+        function hideUpgradeSelector() {
+            upgradeSelectorWrapper.classList.add('translate-y-full');
+            setTimeout(() => upgradeSelectorWrapper.classList.add('hidden'), 300);
+            activeUpgradeSelectionSlot = null;
+        }
+
+        function handleUpgradeSlotClick(slotNumber) {
+            if (slotNumber === 2 && !upgradeSelection.slot1) {
+                showConfirmation("Select First Card", "Please select a card for the first slot before choosing the second.", () => {}, true);
+                return;
+            }
+            activeUpgradeSelectionSlot = slotNumber;
+            upgradeSelectorTitle.textContent = `Select card for slot #${slotNumber}`;
+            
+            let cards = Object.values(inventory).filter(card => !card.isFused);
+            if (slotNumber === 2) {
+                const slot1Card = upgradeSelection.slot1;
+                cards = cards.filter(card => 
+                    card.rarity.id === slot1Card.rarity.id &&
+                    card.type.symbol !== slot1Card.type.symbol &&
+                    (card.id !== slot1Card.id || card.count > 1)
+                );
+            }
+            
+            upgradeSelectorGrid.innerHTML = '';
+            if (cards.length === 0) {
+                upgradeSelectorGrid.innerHTML = '<p class="text-gray-400 p-4 text-center w-full">No suitable cards available.</p>';
+            } else {
+                cards.forEach(card => {
+                    const item = document.createElement('div'); 
+                    item.className = 'inventory-item upgrade-selector-item'; 
+                    item.style.setProperty('--rarity-color', card.rarity.color); 
+                    item.dataset.cardId = card.id;
+                    const typeClass = card.isFused ? 'dual-type' : '';
+                    item.innerHTML = `<div class="type ${typeClass}">${card.type.symbol}</div><div class="count">x${card.count}</div>`; 
+                    upgradeSelectorGrid.appendChild(item);
+                });
+            }
+            
+            showUpgradeSelector();
+        }
+
+        function selectCardForUpgrade(cardId) {
+            const card = inventory[cardId];
+            const slotNumber = activeUpgradeSelectionSlot;
+            if (!slotNumber) return;
+
+            const slotElement = slotNumber === 1 ? upgradeSlot1 : upgradeSlot2;
+            
+            upgradeSelection[`slot${slotNumber}`] = card;
+            
+            slotElement.innerHTML = `<div class="type !text-2xl">${card.type.symbol}</div>`;
+            slotElement.classList.add('filled');
+            slotElement.style.borderColor = card.rarity.color;
+
+            hideUpgradeSelector();
+            updateUpgradePreview();
+        }
+        
+        function updateUpgradePreview() {
+            if (!upgradeSelection.slot1 || !upgradeSelection.slot2) return;
+            
+            const { slot1: card1, slot2: card2 } = upgradeSelection;
+            const type1 = CARD_TYPES.find(t => t.symbol === card1.type.symbol);
+            const type2 = CARD_TYPES.find(t => t.symbol === card2.type.symbol);
+            const sortedSymbols = [type1.symbol, type2.symbol].sort();
+
+            const fusedCard = {
+                rarity: card1.rarity, isFused: true,
+                type: { symbol: sortedSymbols.join(''), name: `${type1.name}-${type2.name}`, multiplier: type1.multiplier + type2.multiplier },
+                id: `${card1.rarity.name}-${sortedSymbols.join('')}`
+            };
+
+            const cost = getCardSellValue(fusedCard);
+            upgradeResultPreview.innerHTML = '';
+            upgradeResultPreview.appendChild(createCardElement(fusedCard, true));
+            
+            if (currency < cost) {
+                upgradeCostDisplay.textContent = `Requires ${formatCurrency(cost)} Đ`;
+                upgradeCostDisplay.classList.add('text-red-500', 'font-bold');
+                fuseButton.disabled = true;
+                fuseButton.classList.remove('btn-themed');
+                fuseButton.classList.add('bg-red-800', 'cursor-not-allowed', 'hover:bg-red-700');
+                fuseButton.textContent = 'Not enough funds';
+            } else {
+                upgradeCostDisplay.textContent = `Cost: ${formatCurrency(cost)} Đ`;
+                upgradeCostDisplay.classList.remove('text-red-500', 'font-bold');
+                fuseButton.disabled = false;
+                fuseButton.classList.add('btn-themed');
+                fuseButton.classList.remove('bg-red-800', 'cursor-not-allowed', 'hover:bg-red-700');
+                fuseButton.textContent = 'Fuse';
+            }
+        }
+        
+        function executeFuse() {
+            if (!upgradeSelection.slot1 || !upgradeSelection.slot2 || fuseButton.disabled) return;
+            const c1 = upgradeSelection.slot1;
+            const c2 = upgradeSelection.slot2;
+
+            const type1 = CARD_TYPES.find(t => t.symbol === c1.type.symbol);
+            const type2 = CARD_TYPES.find(t => t.symbol === c2.type.symbol);
+            const sortedSymbols = [type1.symbol, type2.symbol].sort();
+
+            const fusedCardData = {
+                rarity: c1.rarity, isFused: true,
+                type: { symbol: sortedSymbols.join(''), name: `${type1.name}-${type2.name}`, multiplier: type1.multiplier + type2.multiplier },
+                id: `${c1.rarity.name}-${sortedSymbols.join('')}`
+            };
+
+            const cost = getCardSellValue(fusedCardData);
+            if (currency < cost) return;
+            
+            inventory[c1.id].count--;
+            inventory[c2.id].count--;
+            if(inventory[c1.id].count === 0) delete inventory[c1.id];
+            if(inventory[c2.id] && inventory[c2.id].count === 0) delete inventory[c2.id];
+
+            spendCurrency(cost);
+            addCardToInventory(fusedCardData);
+            
+            const resultCard = upgradeResultPreview.querySelector('.card');
+            if (resultCard) {
+                resultCard.classList.add('upgrade-success-anim');
+            }
+
+            fuseButton.disabled = true; 
+            resetUpgradeButton.disabled = true;
+
+            setTimeout(() => {
+                resetUpgradeState();
+                resetUpgradeButton.disabled = false;
+            }, 1500);
+        }
+
+        function applyTheme(hueValue) { document.documentElement.style.setProperty('--theme-hue', hueValue); try { localStorage.setItem(SAVE_KEY_THEME, hueValue); } catch (error) { console.error("Failed to save theme:", error); } }
+        function loadTheme() { try { const savedHue = localStorage.getItem(SAVE_KEY_THEME); if (savedHue) { themeHueSlider.value = savedHue; applyTheme(savedHue); } else { applyTheme(themeHueSlider.value); } } catch (error) { console.error("Failed to load theme:", error); } }
+
+        function setHeaderState(isCollapsed) {
+            mainHeader.classList.toggle('is-collapsed', isCollapsed);
+            try { localStorage.setItem(SAVE_KEY_HEADER, isCollapsed); } catch (e) { console.error("Failed to save header state", e); }
+        }
+        function loadHeaderState() {
+            try { const isCollapsed = localStorage.getItem(SAVE_KEY_HEADER) === 'true'; setHeaderState(isCollapsed); } catch(e) { console.error("Failed to load header state", e); }
+        }
+
+        // --- EVENT LISTENERS ---
+        packShopEl.addEventListener('click', e => { if (e.target.closest('.pack-button')) openPack(e.target.closest('.pack-button').dataset.packId); });
+        skipAnimationButton.addEventListener('click', () => { skipAnimation = true; });
+        closeOpeningButton.addEventListener('click', finishOpening);
+        inventoryButton.addEventListener('click', () => { updateInventoryDisplay(); openModal(inventoryModal); });
+        handbookButton.addEventListener('click', () => openModal(document.getElementById('handbook-modal')));
+        settingsButton.addEventListener('click', () => openModal(document.getElementById('settings-modal')));
+        upgradeButton.addEventListener('click', () => { resetUpgradeState(); openModal(upgradeModal); });
+        
+        upgradeSlot1.addEventListener('click', () => handleUpgradeSlotClick(1));
+        upgradeSlot2.addEventListener('click', () => handleUpgradeSlotClick(2));
+        closeUpgradeSelectorBtn.addEventListener('click', hideUpgradeSelector);
+        upgradeSelectorGrid.addEventListener('click', e => {
+            const item = e.target.closest('.upgrade-selector-item');
+            if (item) {
+                selectCardForUpgrade(item.dataset.cardId);
+            }
+        });
+        fuseButton.addEventListener('click', executeFuse);
+        resetUpgradeButton.addEventListener('click', resetUpgradeState);
+
+        headerToggleButton.addEventListener('click', () => { setHeaderState(!mainHeader.classList.contains('is-collapsed')); });
+        
+        cardDetailModal.addEventListener('click', (e) => {
+            if (e.target.closest('.modal-close-button')) {
+                closeModal(cardDetailModal);
+            }
+        });
+
+        sellAllButton.addEventListener('click', () => {
+             showConfirmation("Sell All?", "Are you sure you want to sell all non-favorite cards?", () => {
+                let totalGain = 0;
+                Object.keys(inventory).forEach(cardId => {
+                    const card = inventory[cardId];
+                    if (!card.favorite) {
+                        totalGain += getCardSellValue(card) * card.count;
+                        delete inventory[cardId];
+                    }
+                });
+                addCurrency(totalGain);
+                updateInventoryDisplay();
+                showConfirmation("Success!", `You sold cards for ${formatCurrency(totalGain)} Đ`, () => {}, true);
+             });
+        });
+
+        resetProgressButton.addEventListener('click', () => {
+            showConfirmation("Reset Progress?", "This will PERMANENTLY delete all your data. Are you sure?", () => {
+                localStorage.removeItem(SAVE_KEY);
+                localStorage.removeItem(SAVE_KEY_THEME);
+                localStorage.removeItem(SAVE_KEY_HEADER);
+                location.reload();
+            });
+        });
+        
+        themeHueSlider.addEventListener('input', (e) => applyTheme(e.target.value));
+        
+        allCloseButtons.forEach(btn => btn.addEventListener('click', () => closeModal(btn.closest('.modal'))));
+        modals.forEach(modal => {
+            modal.addEventListener('click', e => {
+                if (e.target === modal) {
+                    if (modal.id === 'pack-opening-modal' && isOpeningPack) return;
+                    closeModal(modal);
+                }
+            });
+        });
+        
+        document.getElementById('confirm-no').addEventListener('click', () => closeModal(confirmModal));
+        
+        inventoryGrid.addEventListener('click', e => { 
+            const item = e.target.closest('.inventory-item'); 
+            if (item) {
+                 openCardDetailModal(item.dataset.cardId);
+            }
+        });
+        
+        // --- INITIALIZATION ---
+        loadGame();
+        loadTheme();
+        loadHeaderState();
+        populateShop();
+        populateHandbook();
+    });
+    </script>
+</body>
+</html>
+
